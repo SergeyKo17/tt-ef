@@ -5,11 +5,10 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/joho/godotenv"
-	"github.com/sergeyko17/tt-ef/internal/handlers"
-	"github.com/stretchr/testify/assert/yaml"
+	"go.uber.org/zap"
 )
 
 type Config struct {
@@ -19,64 +18,54 @@ type Config struct {
 
 type Server struct {
 	config *Config
+	//database *pgx.Conn
 	router *chi.Mux
 	logger *log.Logger
 }
 
 func (srv *Server) loadConfig() {
-	// загрузка переменных окружения из env файла
-	err := godotenv.Load()
+	// получение конфигураций сервера
+	addrRAW := os.Getenv("API_PORT")
+	if addrRAW == "" || addrRAW == " " {
+		srv.logger.Fatal("wrong api port")
+	}
+
+	host := os.Getenv("API_HOST")
+	if host == "" || host == " " {
+		srv.logger.Fatal("wrong api host")
+	}
+
+	addr, err := strconv.Atoi(addrRAW)
 	if err != nil {
-		srv.logger.Fatal("error loading .env file: ", err)
+		srv.logger.Fatal(err.Error())
 	}
 
-	// адрес файла конфигурации
-	configPath := os.Getenv("CONFIG_FILE")
-	if configPath == "" || configPath == " " {
-		srv.logger.Fatal("wrong config fila path: ", err)
+	// var config Config
+	// config.Addr = addr
+	// config.Host = host
+	// fmt.Println(config.Addr, config.Host)
+
+	srv.config = &Config{
+		Addr: addr,
+		Host: host,
 	}
-	// получение данных из файла конфигурации
-	configFile, err := os.ReadFile(configPath)
-	if err != nil {
-		srv.logger.Fatal("error loading config file: ", err)
-	}
-
-	var config Config
-	// десериализация данных настроек
-	err = yaml.Unmarshal(configFile, &config)
-	if err != nil {
-		srv.logger.Fatal("wrong data in config file: ", err)
-	}
-
-	srv.config = &config
-}
-
-// получение роутера через интерфейс
-func (srv *Server) getRouter() {
-	newRouter := handlers.NewRouter()
-
-	router := Routing.GetRouter(newRouter)
-	srv.router = router
 }
 
 // тоже возможно, возвращать ошибку
-func New(logger *log.Logger) *Server {
+func NewApp(router *chi.Mux, logger *zap.Logger) *Server {
 	// создание экземпляяра сервера
 	var srv Server
+	srv.router = router
+	srv.logger = zap.NewStdLog(logger)
 
 	// получение настроек сервера из файла config
 	srv.loadConfig()
-
-	// получение роутера
-	srv.getRouter()
-
-	srv.logger = logger
 
 	return &srv
 }
 
 // возможно, возвращать ошибку
-func (srv *Server) Run() {
+func (srv *Server) Run() *http.Server {
 	server := http.Server{
 		Addr:     fmt.Sprintf("%s:%d", srv.config.Host, srv.config.Addr),
 		Handler:  srv.router,
@@ -85,7 +74,10 @@ func (srv *Server) Run() {
 
 	// добавить greateful shutdown
 	// эндпоинты контроля здоровья
-	if err := server.ListenAndServe(); err != nil {
-		srv.logger.Fatal("starting server error: ", err)
-	}
+	srv.logger.Printf("Starting server on %s", server.Addr)
+
+	return &server
+	// if err := server.ListenAndServe(); err != nil {
+	// 	srv.logger.Fatal("starting server error: ", err)
+	// }
 }

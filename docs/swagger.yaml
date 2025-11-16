@@ -1,0 +1,270 @@
+basePath: /api
+definitions:
+  handlers.errorMessage:
+    properties:
+      error:
+        type: string
+    type: object
+  models.AmountSubscriptions:
+    properties:
+      amount:
+        example: 400
+        type: integer
+      end_date:
+        example: 01-2006
+        type: string
+      service_name:
+        example: Yandex Plus
+        type: string
+      start_date:
+        example: 01-2006
+        type: string
+      user_id:
+        example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        format: uuid
+        type: string
+    type: object
+  models.StatusSub:
+    properties:
+      status:
+        example: deleted/updated
+        type: string
+      sub_id:
+        example: 100
+        type: integer
+    type: object
+  models.SubscribeRequest:
+    properties:
+      end_date:
+        example: 01-2006
+        type: string
+      price:
+        example: 400
+        type: integer
+      service_name:
+        example: Yandex Plus
+        type: string
+      start_date:
+        example: 01-2006
+        type: string
+      user_id:
+        example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        format: uuid
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: REST API для управления подписками пользователей
+  title: Subscription Service API
+  version: "1.0"
+paths:
+  /create:
+    post:
+      consumes:
+      - application/json
+      description: Создает новой подписки пользователя
+      parameters:
+      - description: Название сервиса
+        in: query
+        name: service_name
+        required: true
+        type: string
+      - description: Стоимость подписки
+        in: query
+        name: price
+        required: true
+        type: integer
+      - description: UUID пользователя
+        in: query
+        name: user_id
+        required: true
+        type: string
+      - description: Дата начала подписки
+        in: query
+        name: start_date
+        required: true
+        type: string
+      - description: Дата завершения подсписки (опционально)
+        in: query
+        name: end_date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.StatusSub'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.errorMessage'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handlers.errorMessage'
+      summary: Создание подписки пользователя
+      tags:
+      - subscriptions
+  /delete:
+    delete:
+      consumes:
+      - application/json
+      description: Удаляет подписку пользователя по названия сервиса и UUID пользователя
+      parameters:
+      - description: Название сервиса
+        in: query
+        name: service_name
+        required: true
+        type: string
+      - description: UUID пользователя
+        in: query
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.StatusSub'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.errorMessage'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handlers.errorMessage'
+      summary: Удаление подписки пользователя
+      tags:
+      - subscriptions
+  /subscribes:
+    get:
+      consumes:
+      - application/json
+      description: Получиние списка всех подписок пользователя
+      parameters:
+      - description: UUID пользователя
+        in: query
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.SubscribeRequest'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.errorMessage'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/handlers.errorMessage'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handlers.errorMessage'
+      summary: Получение списка подписок пользователя
+      tags:
+      - subscriptions
+  /subscribes/all:
+    get:
+      consumes:
+      - application/json
+      description: Возвращает стоимость всех подписок за указанный период с возможностью
+        выборки по пользователю и сервису
+      parameters:
+      - description: Название сервиса
+        in: query
+        name: service_name
+        type: string
+      - description: UUID пользователя
+        in: query
+        name: user_id
+        type: string
+      - description: Дата начала подписки
+        in: query
+        name: start_date
+        required: true
+        type: string
+      - description: Дата завершения подсписки (опционально)
+        in: query
+        name: end_date
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.AmountSubscriptions'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.errorMessage'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handlers.errorMessage'
+      summary: Подсчет стоимости подписок
+      tags:
+      - subscriptions
+  /update:
+    put:
+      consumes:
+      - application/json
+      description: Обновление подписки пользователя
+      parameters:
+      - description: Название сервиса
+        in: query
+        name: service_name
+        required: true
+        type: string
+      - description: Стоимость подписки
+        in: query
+        name: price
+        required: true
+        type: integer
+      - description: UUID пользователя
+        in: query
+        name: user_id
+        required: true
+        type: string
+      - description: Дата начала подписки
+        in: query
+        name: start_date
+        required: true
+        type: string
+      - description: Дата завершения подсписки (опционально)
+        in: query
+        name: end_date
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.StatusSub'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/handlers.errorMessage'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/handlers.errorMessage'
+      summary: Обновление подписки пользователя
+      tags:
+      - subscriptions
+swagger: "2.0"
